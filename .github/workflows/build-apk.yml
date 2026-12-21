@@ -1,0 +1,61 @@
+name: APKを作る
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: 署名設定確認
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$PASSWORD" ]; then
+            echo "::error::READMEの署名設定を先に完了してね。"
+            exit 1
+          fi
+      - name: 依存関係とテスト
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npm run android:prepare
+      - name: Android SDK
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+      - name: APKビルド
+        working-directory: android
+        run: bash ./gradlew --no-daemon assembleRelease
+      - name: APK署名と検証
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          KEYSTORE="$(mktemp)"
+          trap 'rm -f "$KEYSTORE"' EXIT
+          printf '%s' "$KEY" | base64 --decode > "$KEYSTORE"
+          TOOLS="$ANDROID_HOME/build-tools/35.0.0"
+          mkdir -p output
+          "$TOOLS/zipalign" -P 16 -f -v 4 android/app/build/outputs/apk/release/app-release-unsigned.apk /tmp/lucia-aligned.apk
+          "$TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-key-alias lucia --ks-pass env:PASSWORD --key-pass env:PASSWORD --out output/LuciaWriter.apk /tmp/lucia-aligned.apk
+          "$TOOLS/apksigner" verify --verbose --print-certs output/LuciaWriter.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LuciaWriter-APK
+          path: output/LuciaWriter.apk
+          retention-days: 7
+          if-no-files-found: error
