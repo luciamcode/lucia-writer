@@ -34,7 +34,10 @@ jobs:
           npm test
           npm run android:prepare
       - name: Android SDK
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
+        run: |
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0"
       - name: APKビルド
         working-directory: android
         run: bash ./gradlew --no-daemon assembleRelease
