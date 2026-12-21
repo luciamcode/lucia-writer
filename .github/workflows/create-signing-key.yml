@@ -1,0 +1,36 @@
+name: 初回だけ署名鍵を作る
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: '非公開リポジトリで初回のみ実行する場合は CREATE と入力'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  key:
+    if: ${{ inputs.confirm == 'CREATE' && github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: 鍵を生成（ログには出さない）
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir signing
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          keytool -genkeypair -keystore signing/lucia.p12 -storetype PKCS12 -storepass "$password" -keypass "$password" -alias lucia -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=Lucia Writer"
+          base64 -w0 signing/lucia.p12 > signing/ANDROID_KEYSTORE_BASE64.txt
+          printf '%s' "$password" > signing/ANDROID_KEYSTORE_PASSWORD.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PRIVATE-signing-key
+          path: signing/
+          retention-days: 1
+          if-no-files-found: error
