@@ -1,0 +1,21 @@
+const fs=require("node:fs"),cp=require("node:child_process"),path=require("node:path");
+const root=path.join(__dirname,"..");process.chdir(root);
+const cap=process.platform==="win32"?"npx.cmd":"npx";
+const run=(args)=>cp.execFileSync(cap,args,{stdio:"inherit",shell:process.platform==="win32"});
+if(!fs.existsSync("android/app/build.gradle"))run(["cap","add","android"]);
+const java="android/app/src/main/java/jp/lucia/writer";
+fs.mkdirSync(java,{recursive:true});
+for(const f of ["MainActivity.java","LocalFilesPlugin.java"])fs.copyFileSync("android-template/"+f,java+"/"+f);
+const manifest="android/app/src/main/AndroidManifest.xml";
+let xml=fs.readFileSync(manifest,"utf8").replace(/<uses-permission\s+android:name="android.permission.INTERNET"\s*\/>/g,"");
+// Prevent unexpected automatic cloud backup of private writing on devices honoring this flag.
+xml=xml.replace(/android:allowBackup="true"/g,'android:allowBackup="false"');
+fs.writeFileSync(manifest,xml);
+const gradle="android/app/build.gradle";
+let g=fs.readFileSync(gradle,"utf8");
+const {version}=require("../package.json");
+const code=process.env.VERSION_CODE||"1";
+if(!/^[1-9]\d{0,8}$/.test(code))throw Error("invalid VERSION_CODE");
+g=g.replace(/versionCode\s+\d+/, "versionCode "+code).replace(/versionName\s+"[^"]*"/,'versionName "'+version+'"');
+fs.writeFileSync(gradle,g);
+run(["cap","sync","android"]);

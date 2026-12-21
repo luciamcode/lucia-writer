@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; frame-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Lucia Writer</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="core.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header><div class="brand"><span class="mark" aria-hidden="true">櫻</span><div><h1>Lucia Writer</h1><p id="status" role="status" aria-live="polite">準備中</p></div></div><button id="theme" aria-label="配色を切り替える">配色</button></header>
+<nav aria-label="画面"><button id="tab-edit" class="active" aria-current="page">原稿</button><button id="tab-ext">拡張機能</button><button id="tab-help">使い方</button></nav>
+<main>
+<section id="edit" class="screen">
+<div class="fileline"><label for="title">ファイル名</label><input id="title" maxlength="160" placeholder="無題.txt"><span id="count" aria-live="off">0 字</span></div>
+<div class="toolbar"><button id="new">新規</button><button id="open">開く</button><button id="export-txt">TXT保存</button><button id="export-md">MD保存</button></div>
+<label class="sr" for="text">原稿本文</label><textarea id="text" spellcheck="false" placeholder="ここから、物語を。"></textarea>
+<div class="actionbar"><button id="undo" disabled>変換を戻す</button><button id="quick" class="primary">拡張を実行</button></div>
+</section>
+<section id="ext" class="screen" hidden>
+<h2>拡張機能</h2><p class="muted">自作の JavaScript で、選択範囲または原稿全体を変換。</p>
+<div class="toolbar"><button id="add" class="primary">＋ 新規</button><button id="import-ext">読込</button><button id="export-ext">全件保存</button></div>
+<div id="extensions"></div>
+<div id="ext-form" hidden>
+<h3 id="form-heading">拡張機能の編集</h3><label for="ext-name">名前</label><input id="ext-name" maxlength="100">
+<label for="ext-code">JavaScript</label><textarea id="ext-code" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
+<p class="muted">function run(text) が文字列を返す形式。非同期処理も可。</p><div class="toolbar"><button id="save-ext" class="primary">登録</button><button id="cancel-ext">取消</button></div>
+</div>
+</section>
+<section id="help" class="screen" hidden><h2>使い方</h2>
+<h3>原稿</h3><p>原稿は端末内に自動保存される。開く／新規は現在の原稿を上書きするので、必要なら TXT や MD に保存しておこう。文字コードは UTF-8。</p>
+<h3>拡張機能</h3><p>選択範囲があればその部分、なければ原稿全体を変換する。実行前に確認画面が開き、結果を確認してから反映できる。拡張機能は端末内に保存される。JSONで全件をバックアップできる。</p>
+<h3>安全性</h3><p>拡張機能は別オリジンの隔離フレーム内の Worker で処理し、通信を禁止する。実行時間は最大3秒。信頼できるコードだけを登録してね。</p>
+<h3>バックアップ</h3><p>アプリの削除・データ消去で自動保存データが消える。更新前には原稿と拡張機能を外部ファイルへ保存しておこう。</p>
+</section>
+</main>
+<dialog id="choose"><h2>拡張機能を実行</h2><p id="scope"></p><div id="choices"></div><button id="close-choose">閉じる</button></dialog>
+<dialog id="preview"><h2>変換結果</h2><p id="preview-info"></p><label for="result">変換後の文章</label><textarea id="result" readonly></textarea><div class="toolbar"><button id="apply" class="primary">原稿に反映</button><button id="cancel-preview">取消</button></div></dialog>
+<input type="file" id="file" accept=".txt,.md,.markdown,text/plain,text/markdown" hidden>
+<input type="file" id="ext-file" accept=".json,.js,application/json,text/javascript" hidden>
+<iframe id="runner" src="runner.html" sandbox="allow-scripts" title="拡張機能実行環境" hidden></iframe>
+</body></html>

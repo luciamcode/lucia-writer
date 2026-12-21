@@ -1,0 +1,9 @@
+{
+  "name": "lucia-writer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Offline extensible Android writing editor",
+  "scripts": {"android:prepare":"node scripts/prepare-android.cjs","test":"node --test tests/*.test.cjs"},
+  "dependencies": {"@capacitor/core":"7.6.11","@capacitor/android":"7.6.11"},
+  "devDependencies": {"@capacitor/cli":"7.6.11"}
+}
