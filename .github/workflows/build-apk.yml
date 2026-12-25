@@ -1,8 +1,11 @@
 name: APKを作る
 on:
   workflow_dispatch:
+  push:
+    tags:
+      - 'v*'
 permissions:
-  contents: read
+  contents: write
 jobs:
   android:
     runs-on: ubuntu-24.04
@@ -62,3 +65,11 @@ jobs:
           path: output/LuciaWriter.apk
           retention-days: 7
           if-no-files-found: error
+
+      - name: Publish APK to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            output/LuciaWriter.apk
+          generate_release_notes: true
